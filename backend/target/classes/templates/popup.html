@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>MailMyNotes</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+            --text-color: #1f2937;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 0; /* Removed padding */
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center; /* Center vertically */
+            color: var(--text-color);
+            overflow: hidden; /* Force no scroll */
+        }
+
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 0; /* Full width/height approach or just tighter radius */
+            padding: 20px;
+            width: 100%;
+            height: 100%; /* Take full space */
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin: 0 0 1rem 0;
+            text-align: center;
+            color: #312e81;
+        }
+
+        .form-group {
+            margin-bottom: 0.75rem; /* Reduced margin */
+        }
+
+        label {
+            display: block;
+            font-size: 0.75rem; /* Smaller label */
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        input[type="email"],
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 0.5rem; /* Reduced padding */
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 0.875rem;
+            box-sizing: border-box;
+            transition: all 0.2s;
+        }
+
+        input[type="email"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+
+        .url-field {
+            background: #e5e7eb;
+            color: #6b7280;
+            cursor: not-allowed;
+            font-size: 0.75rem !important;
+        }
+
+        textarea {
+            resize: none; /* No resize */
+            min-height: 80px; /* Reduced specific height */
+            height: 80px;
+        }
+
+        .word-count {
+            font-size: 0.7rem;
+            color: #6b7280;
+            text-align: right;
+            margin-top: 0.1rem;
+        }
+
+        .word-count.limit-reached {
+            color: #ef4444;
+        }
+
+        input[type="file"] {
+            font-size: 0.75rem;
+            color: #6b7280;
+        }
+        
+        input[type="file"]::file-selector-button {
+            margin-right: 8px;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            border: none;
+            background: #e0e7ff;
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+            font-size: 0.75rem;
+        }
+
+        input[type="file"]::file-selector-button:hover {
+            background: #c7d2fe;
+        }
+
+        button {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            padding: 0.6rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 0.5rem;
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+            border: 1px solid #fecaca;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Mail My Notes</h1>
+    
+    <div th:if="${error}" class="error-message">
+        <span th:text="${error}"></span>
+    </div>
+
+    <form th:action="@{/send}" method="post" enctype="multipart/form-data" id="mailForm">
+        <div class="form-group">
+            <label for="email">Receiver Email</label>
+            <input type="email" id="email" name="email" placeholder="recipient@example.com" required>
+        </div>
+
+        <div class="form-group">
+            <label for="url">Current Tab URL</label>
+            <input type="text" id="url" name="url" th:value="${currentUrl}" readonly class="url-field">
+        </div>
+
+        <div class="form-group">
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" placeholder="Type your notes here..." maxlength="1500"></textarea>
+            <div class="word-count" id="wordCount">0 / 200 words</div>
+        </div>
+
+        <div class="form-group">
+            <label for="files">Attachments (Max 3)</label>
+            <input type="file" id="files" name="files" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.txt">
+            <div style="font-size: 0.75rem; color: #6b7280; margin-top: 4px;">Supported: Images, PDF, Docs</div>
+        </div>
+
+        <button type="submit" id="submitBtn">Send Securely</button>
+    </form>
+</div>
+
+<script>
+    const notes = document.getElementById('notes');
+    const wordCountDisplay = document.getElementById('wordCount');
+    const filesInput = document.getElementById('files');
+    const form = document.getElementById('mailForm');
+    const MAX_WORDS = 200;
+    const MAX_FILES = 3;
+
+    notes.addEventListener('input', () => {
+        const text = notes.value.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        
+        wordCountDisplay.textContent = `${words} / ${MAX_WORDS} words`;
+        
+        if (words > MAX_WORDS) {
+            wordCountDisplay.classList.add('limit-reached');
+            // Trim logic is tricky with spaces, keep it simple: warn user
+            notes.setCustomValidity("Word limit exceeded!");
+        } else {
+            wordCountDisplay.classList.remove('limit-reached');
+            notes.setCustomValidity("");
+        }
+    });
+
+    filesInput.addEventListener('change', () => {
+        if (filesInput.files.length > MAX_FILES) {
+            alert(`You can only upload a maximum of ${MAX_FILES} files.`);
+            filesInput.value = ''; // Clear selection
+        }
+    });
+</script>
+
+</body>
+</html>
